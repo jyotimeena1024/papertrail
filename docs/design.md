@@ -29,11 +29,11 @@
 
 ## Customer page
 
-Shows: reference, service, a plain sentence about the stage, progress, and the expected date. Never shows: staff names, history, hold reasons, the needed-by date, other orders, or internal words such as "late" and "at risk". A wrong reference and a wrong email give the same answer. The email is sent in a POST body, not in the address.
+Shows: reference, service, a plain sentence about the stage, progress, and the expected date. If the due date has passed, it says so and gives the date we missed, instead of showing an expected date that is already gone. Never shows: staff names, history, hold reasons, the needed-by date, other orders, or internal words such as "late" and "at risk". A wrong reference and a wrong email give the same answer. The email is sent in a POST body, not in the address.
 
 ## Daily pick list (Part 2)
 
 1. Each open order gets a deadline: the earlier of its due date and the customer's needed-by date.
 2. Orders waiting on somebody else (Submitted, On hold) go to the bottom unless that deadline is past, today or within 2 working days. She cannot move those along herself, but a close deadline is worth a chase.
-3. The rest are sorted by deadline, earliest first. Ties go to the order nearest completion, then by reference.
+3. The rest are sorted by deadline, earliest first. Ties go to the order nearest completion (a held order counts as furthest away), then by reference.
 4. Show 10, each with a reason and a suggested next step.
