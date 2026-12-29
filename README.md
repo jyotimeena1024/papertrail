@@ -32,70 +32,63 @@ npm run dev
 
 ## Choices I made
 
-**Rules**
+The rules left some gaps, so I had to pick:
 
-- **On hold does not stop the clock.** The customer is still waiting, so a held order can be late or at risk.
-- **Late and at risk use the due date only.** The customer's needed-by date is shown beside it and affects the pick list.
-- **Moves are "advance", "hold" and "release".** The API has no way to ask for a particular stage, so skipping one isn't possible.
-- **Each move says which stage the user was looking at.** If someone else moved the order first, the server refuses. This also stops a double click moving it twice.
-- **"In stage since" restarts** when an order goes on hold and when it comes off.
-- **History times** use the pretend date with the real clock time, in UTC.
+- An order on hold keeps its original due date, because the customer is still waiting. It can be late or at risk like any other.
+- Late and at risk look only at the due date. The customer's needed-by date is shown next to it and used in the pick list.
+- The API accepts three moves: advance, hold and release. You can't ask it for a particular stage, so you can't skip one.
+- Each move also sends the stage the user was looking at. If someone else has already moved the order, the server refuses. A double click can't move an order twice either.
+- "In stage since" restarts when an order goes on hold and again when it comes off.
+- History uses the pretend date with the real clock time, in UTC.
 
-**Data**
+The sample data had a few oddities:
 
-- **PT-1003** has capitals and a space in its email. Emails are tidied when loaded and when a customer types one.
-- **PT-1009** is on hold with no reason. It shows "No reason recorded". New holds must have one.
-- **PT-1007 and PT-1008** look like one order entered twice. Both are kept and flagged, since a person should decide.
-- **PT-1006** arrived on a Saturday, so its day 1 is Monday.
-- Sample orders start with an empty history, because the app didn't make those changes.
+- PT-1003 has capitals and a trailing space in its email. Emails are cleaned up when they're loaded and when a customer types one.
+- PT-1009 is on hold with no reason, so the app shows "No reason recorded". New holds must have one.
+- PT-1007 and PT-1008 look like the same order entered twice. I kept both and flagged them, since a person should decide.
+- PT-1006 came in on a Saturday, so its day 1 is Monday.
+- The sample orders start with an empty history because the app didn't make those changes.
 
-**What customers don't see:** hold reasons, staff names, history, the needed-by date and other orders. A wrong reference and a wrong email get the same message, so nobody can use the page to find out which orders exist.
+Customers never see hold reasons, staff names, history, the needed-by date or other orders. A wrong reference and a wrong email give the same message, so nobody can use the page to find out which orders exist.
 
 ## Part 2: which 10 orders?
 
-The **Today's pick list** page shows 10 orders, each with a reason and a next step.
+The "Today's pick list" page shows 10 orders, each with a reason and a next step.
 
-**How it picks.** Each open order gets a deadline: its due date, or the customer's needed-by date if that is sooner. The earliest deadline goes first, and ties go to the order closest to finished. Submitted and on-hold orders drop to the bottom unless their deadline has passed or is within 2 working days. She is waiting on someone else for those, so they are only worth a slot when a chase is urgent.
+Each open order gets a deadline: its due date, or the customer's needed-by date if that is sooner. The earliest deadline goes first, and ties go to the order closest to finished. Submitted and on-hold orders drop to the bottom unless their deadline has passed or is within 2 working days. She is waiting on someone else for those, so they only earn a slot when a chase is urgent.
 
-**Where it picks badly.** After a bad week, 10 orders that are already late would fill the list. An order due today, which could still be on time, would be missed.
+It would pick badly after a bad week. Ten orders that are already late would fill the list, and an order due today that could still be on time would be missed.
 
-**What I'd ask her first**
+Before building more, I'd ask her:
 
-- Is it worse to leave a late order later, or to let a new one become late?
+- Is it worse to leave a late order even later, or to let a new one become late?
 - How long does each step take? A 5-minute dispatch and an hour of document checks both use one slot today.
 - Does chasing an issuing office actually speed it up?
 - Which customers can't move their date, such as those with a visa appointment?
 
 ## A tool that was new to me
 
-**Prisma.** I had not used it before this project. AI tools wrote the first version of the Prisma code here.
+I hadn't used Prisma before this project. AI tools wrote the first version of the Prisma code here.
 
-What it does in this app:
+The two tables, orders and their history, are described in [prisma/schema.prisma](prisma/schema.prisma). Prisma generates a typed client from that file, so a misspelled column shows up as a type error. The SQL that creates the tables is in [prisma/migrations/](prisma/migrations), and both `npm run dev` and the API tests apply it.
 
-- [prisma/schema.prisma](prisma/schema.prisma) describes the two tables, orders and their history. Prisma generates a typed client from it, so a misspelled column is a type error.
-- [prisma/migrations/](prisma/migrations) holds the SQL that creates the tables. `npm run dev` and the API tests both apply it, so they use the same structure.
-- `moveOrder` in [src/server/orders.ts](src/server/orders.ts) saves the order and its history row in one transaction, so neither is saved without the other. It uses `updateMany` with the expected stage in the filter: if the order has already moved, no row matches and the move is refused.
+The most useful part is in `moveOrder` in [src/server/orders.ts](src/server/orders.ts). It saves the order and its history row in one transaction, so you never get one without the other. It uses `updateMany` with the expected stage in the filter. If the order has already moved, no row matches and the move is refused.
 
-One trap in the setup: the newest `prisma` command-line version was 8, while the newest client and SQLite adapter were 7.10.1. All three are pinned to 7.10.1 so they match.
-
-> **TODO (write this yourself):** how you learned it, and one thing that confused you.
+Versions were the awkward bit. The newest `prisma` command-line tool was version 8, but the newest client and SQLite adapter were 7.10.1, so all three are pinned to 7.10.1.
 
 ## How I used AI
 
-- **What it did.** Claude (in Claude Code) read the brief, wrote the design and reviewed the code. Google's Antigravity (Gemini) wrote most of the first version of the app and its tests from that design. Claude then fixed what the review found and drafted this README.
-- **What was checked.** Claude recalculated the due dates and pick order with a separate script, ran the tests and build from a clean copy, sent rule-breaking requests to the API, and used the pages in a browser at phone, tablet and desktop widths.
-- **What it got wrong.** The first pick list said "tomorrow" for any deadline one working day away, which is wrong on a Friday when the deadline is Monday. It now says "1 working day away", and a test covers it.
+I used Claude Code and Google's Antigravity (Gemini). Claude read the brief, wrote the design and reviewed the code. Antigravity wrote most of the first version of the app and its tests from that design. Claude then fixed what the review found and wrote this README.
 
-> **TODO (write this yourself):** what you personally checked or changed.
+To check it, Claude recalculated the due dates and pick order with a separate script and ran the tests and build from a clean copy. It also sent rule-breaking requests to the API and used the pages in a browser at phone, tablet and desktop widths.
+
+One thing the AI got wrong: the first pick list said "tomorrow" for any deadline one working day away. On a Friday with a Monday deadline, that's wrong. It now says "1 working day away", and a test covers it.
 
 ## Unfinished, and what's next
 
-- **No login on the operations pages.** The brief didn't ask for one, but anyone who can open the app can see and move orders. It needs one before real use.
-- **No limit on status page attempts.** Someone who knows an email could keep guessing references.
-- **No browser tests.** The pages were checked by hand.
-- **`npm audit` reports 4 high-severity warnings.** They come from a MySQL driver inside Prisma's command-line tool. This app uses SQLite. The offered fix is Prisma 8, which had no matching SQLite adapter when this was built.
-- **Next:** try the pick list with the operations lead for a week, then change the order based on her answers.
+- The operations pages have no login. The brief didn't ask for one, but anyone who can open the app can see and move orders, so it needs one before real use.
+- The status page doesn't limit attempts. Someone who knows an email could keep guessing references.
+- There are no automated browser tests.
+- `npm audit` reports 4 high-severity warnings from a MySQL driver inside Prisma's command-line tool. This app uses SQLite. The offered fix is Prisma 8, which had no matching SQLite adapter when this was built.
 
-**Time spent:** TODO
-
-**Video:** TODO
+Next, I'd have the operations lead try the pick list for a week and change the order based on what she says.
