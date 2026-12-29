@@ -48,11 +48,10 @@ export function isValidIsoDate(date: string): boolean {
 
 export function addWorkingDays(date: string, n: number): string {
   const current = parseUtcDate(date);
-  let remaining = Math.abs(n);
-  const step = n >= 0 ? 1 : -1;
+  let remaining = n;
 
   while (remaining > 0) {
-    current.setUTCDate(current.getUTCDate() + step);
+    current.setUTCDate(current.getUTCDate() + 1);
     const day = current.getUTCDay();
     if (day !== 0 && day !== 6) {
       remaining -= 1;

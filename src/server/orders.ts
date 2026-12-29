@@ -33,13 +33,6 @@ export interface OrderWithHistory extends OrderRecord {
   history: OrderHistoryEntry[];
 }
 
-export class ValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ValidationError";
-  }
-}
-
 export class NotFoundError extends Error {
   constructor(message: string) {
     super(message);
@@ -140,23 +133,6 @@ export async function moveOrder(
     throw new NotFoundError("Order not found.");
   }
 
-  const cleanActor = input.actor.trim();
-  if (!cleanActor) {
-    throw new ValidationError("Your name is required.");
-  }
-  if (cleanActor.length > 80) {
-    throw new ValidationError("Name must be 80 characters or fewer.");
-  }
-
-  const rawReason = input.reason ?? "";
-  if (rawReason.length > 500) {
-    throw new ValidationError("Reason must be 500 characters or fewer.");
-  }
-  const cleanReason = rawReason.trim();
-  if (input.action === "hold" && !cleanReason) {
-    throw new ValidationError("A reason is required to put an order on hold.");
-  }
-
   return getDb().$transaction(async (tx) => {
     const existing = await tx.order.findUnique({
       where: { reference: normRef },
@@ -175,7 +151,7 @@ export async function moveOrder(
     }
 
     const domainOrder = toDomainOrder(existing);
-    const next = planMove(domainOrder, input.action, cleanReason);
+    const next = planMove(domainOrder, input.action, input.reason);
 
     // Conditional update prevents double-advances under concurrent requests.
     const updated = await tx.order.updateMany({
@@ -197,11 +173,11 @@ export async function moveOrder(
       data: {
         orderReference: existing.reference,
         at: now(),
-        actor: cleanActor,
+        actor: input.actor.trim(),
         action: input.action,
         fromStage: existing.stage,
         toStage: next.stage,
-        reason: input.action === "hold" ? next.holdReason : cleanReason || null,
+        reason: next.holdReason,
       },
     });
 

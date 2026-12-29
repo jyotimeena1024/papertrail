@@ -112,6 +112,29 @@ describe("API route handlers against migrated SQLite", () => {
     expect(updated.history[0].toStage).toBe("DOCS_CHECKED");
   });
 
+  it("holds an order and releases it to the stage it left, recording both", async () => {
+    const move = (body: object) =>
+      moveOrderRoute(jsonRequest({ actor: "Samira", ...body }), {
+        params: Promise.resolve({ reference: "PT-1002" }),
+      });
+
+    await move({ action: "hold", reason: "Missing signature", expectedStage: "DOCS_CHECKED" });
+    const skipped = await move({ action: "advance", expectedStage: "ON_HOLD" });
+    expect(skipped.status).toBe(409);
+    const released = await move({ action: "release", expectedStage: "ON_HOLD" });
+    expect(released.status).toBe(200);
+
+    const order = await getDb().order.findUniqueOrThrow({
+      where: { reference: "PT-1002" },
+      include: { history: { orderBy: { id: "asc" } } },
+    });
+    expect(order).toMatchObject({ stage: "DOCS_CHECKED", heldFrom: null, holdReason: null });
+    expect(order.history.map((h) => [h.action, h.fromStage, h.toStage, h.reason])).toEqual([
+      ["hold", "DOCS_CHECKED", "ON_HOLD", "Missing signature"],
+      ["release", "ON_HOLD", "DOCS_CHECKED", null],
+    ]);
+  });
+
   it("handles customer lookup with messy email, identical 404s, and safe JSON keys", async () => {
     const okRes = await statusRoute(
       jsonRequest({ reference: " pt-1003 ", email: "  MEI.TANAKA@EXAMPLE.COM " })

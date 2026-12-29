@@ -2,7 +2,11 @@ import Link from "next/link";
 import { DueBadge } from "@/components/DueBadge";
 import { PICK_LIMIT, SERVICES, TODAY } from "@/config";
 import { formatDisplayDate } from "@/domain/dates";
-import { dueStatus, STAGE_LABELS } from "@/domain/orders";
+import {
+  dueStatus,
+  findDuplicateReferences,
+  STAGE_LABELS,
+} from "@/domain/orders";
 import { pickOrders } from "@/domain/picks";
 import { listOrders } from "@/server/orders";
 
@@ -11,6 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function TodayPickListPage() {
   const orders = await listOrders();
   const picks = pickOrders(orders, TODAY, PICK_LIMIT);
+  const duplicates = findDuplicateReferences(orders);
 
   return (
     <>
@@ -30,6 +35,7 @@ export default async function TodayPickListPage() {
         <ol className="pick-list">
           {picks.map((pick, index) => {
             const status = dueStatus(pick.order, TODAY);
+            const dupRefs = duplicates.get(pick.order.reference);
             return (
               <li key={pick.order.reference} className="pick-row">
                 <div className="pick-rank tabular">{index + 1}.</div>
@@ -57,6 +63,12 @@ export default async function TodayPickListPage() {
                     <span className="pick-reason">{pick.reason}</span>
                     <span className="pick-next">Next: {pick.nextStep}</span>
                   </div>
+                  {dupRefs && (
+                    <div className="flag-note">
+                      Possible duplicate of {dupRefs.join(", ")}. Check before
+                      working on both.
+                    </div>
+                  )}
                 </div>
               </li>
             );

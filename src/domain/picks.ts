@@ -31,31 +31,15 @@ function describeDeadline(
   deadline: string,
   source: "due" | "neededBy"
 ): string {
-  const diff = workingDaysBetween(today, deadline);
+  const what = source === "neededBy" ? "Customer's needed-by date" : "Due date";
+  if (deadline === today) return `${what} is today.`;
 
-  if (diff < 0) {
-    const days = Math.abs(diff);
-    const unit = days === 1 ? "working day" : "working days";
-    return source === "neededBy"
-      ? `${days} ${unit} past the customer's needed-by date.`
-      : `${days} ${unit} past its due date.`;
-  }
-
-  if (diff === 0) {
-    return source === "neededBy"
-      ? "Customer needs it today (needed-by date)."
-      : "Its due date is today.";
-  }
-
-  if (diff === 1) {
-    return source === "neededBy"
-      ? "Customer needs it tomorrow (1 working day, needed-by date)."
-      : "Due in 1 working day (set by its due date).";
-  }
-
-  return source === "neededBy"
-    ? `Customer needs it in ${diff} working days (needed-by date).`
-    : `Due in ${diff} working days (set by its due date).`;
+  const days = Math.abs(workingDaysBetween(today, deadline));
+  const unit = days === 1 ? "working day" : "working days";
+  if (deadline < today) return `${what} passed ${days} ${unit} ago.`;
+  // A needed-by date can fall on a weekend, with no working day left before it.
+  if (days === 0) return `${what} is before the next working day.`;
+  return `${what} is ${days} ${unit} away.`;
 }
 
 export function pickOrders(

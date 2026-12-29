@@ -5,7 +5,7 @@ export const PICK_LIMIT = 10;
 export const SERVICES = {
   POLICE_CERT: { label: "Police certificate", targetDays: 10 },
   APOSTILLE: { label: "Apostille", targetDays: 7 },
-  FINGERPRINT: { label: "Fingerprint check", targetDays: 3 },
+  FINGERPRINT: { label: "Fingerprinting", targetDays: 3 },
 } as const;
 
 export type ServiceCode = keyof typeof SERVICES;

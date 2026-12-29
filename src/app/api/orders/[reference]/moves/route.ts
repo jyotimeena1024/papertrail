@@ -4,7 +4,6 @@ import {
   ConflictError,
   moveOrder,
   NotFoundError,
-  ValidationError,
 } from "@/server/orders";
 
 export async function POST(
@@ -89,9 +88,6 @@ export async function POST(
     });
     return NextResponse.json(updated, { status: 200 });
   } catch (error) {
-    if (error instanceof ValidationError) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
     if (error instanceof NotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }

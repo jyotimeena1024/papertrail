@@ -27,7 +27,7 @@ export type DueStatus = "DONE" | "LATE" | "AT_RISK" | "ON_TRACK";
 
 export const STAGE_LABELS: Record<Stage, string> = {
   RECEIVED: "Received",
-  DOCS_CHECKED: "Docs checked",
+  DOCS_CHECKED: "Documents checked",
   SUBMITTED: "Submitted",
   ISSUED: "Issued",
   DELIVERED: "Delivered",

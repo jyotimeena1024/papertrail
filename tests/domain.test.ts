@@ -141,6 +141,22 @@ describe("daily pick list", () => {
     }
   });
 
+  it("words the deadline correctly across a weekend", () => {
+    const order: OrderRecord = {
+      ...loadSampleOrders().find((o) => o.reference === "PT-1011")!,
+      neededBy: "2027-01-11",
+    };
+    const reasonOn = (day: string, neededBy = order.neededBy) =>
+      pickOrders([{ ...order, neededBy }], day)[0].reason;
+
+    expect(reasonOn("2027-01-08")).toBe("Customer's needed-by date is 1 working day away.");
+    expect(reasonOn("2027-01-11")).toBe("Customer's needed-by date is today.");
+    expect(reasonOn("2027-01-12")).toBe("Customer's needed-by date passed 1 working day ago.");
+    expect(reasonOn("2027-01-08", "2027-01-09")).toBe(
+      "Customer's needed-by date is before the next working day."
+    );
+  });
+
   it("puts submitted orders with distant deadlines below actionable orders and respects limit", () => {
     const orders = loadSampleOrders();
     const limited = pickOrders(orders, TODAY, 3);
@@ -181,6 +197,11 @@ describe("customer view domain helper", () => {
     expect(view.statusMessage).not.toContain("Passport scan unreadable");
     expect(view.statusMessage.toLowerCase()).not.toContain("late");
     expect(view.statusMessage.toLowerCase()).toContain("paused");
+
+    const overdueOrder = orders.find((o) => o.reference === "PT-1001")!;
+    const overdue = toCustomerView(overdueOrder, TODAY);
+    expect(overdue.expectedDate).toBeNull();
+    expect(overdue.statusMessage).toContain("We expected to finish by 7 Jan 2027");
 
     const deliveredOrder = orders.find((o) => o.reference === "PT-1005")!;
     expect(toCustomerView(deliveredOrder, TODAY).expectedDate).toBeNull();
