@@ -68,7 +68,17 @@ The **Today's pick list** page shows 10 orders, each with a reason and a next st
 
 ## A tool that was new to me
 
-> **TODO (write this yourself):** which tool was new to you, how you learned it, and one thing that confused you.
+**Prisma.** I had not used it before this project. AI tools wrote the first version of the Prisma code here.
+
+What it does in this app:
+
+- [prisma/schema.prisma](prisma/schema.prisma) describes the two tables, orders and their history. Prisma generates a typed client from it, so a misspelled column is a type error.
+- [prisma/migrations/](prisma/migrations) holds the SQL that creates the tables. `npm run dev` and the API tests both apply it, so they use the same structure.
+- `moveOrder` in [src/server/orders.ts](src/server/orders.ts) saves the order and its history row in one transaction, so neither is saved without the other. It uses `updateMany` with the expected stage in the filter: if the order has already moved, no row matches and the move is refused.
+
+One trap in the setup: the newest `prisma` command-line version was 8, while the newest client and SQLite adapter were 7.10.1. All three are pinned to 7.10.1 so they match.
+
+> **TODO (write this yourself):** how you learned it, and one thing that confused you.
 
 ## How I used AI
 
