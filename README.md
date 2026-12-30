@@ -2,6 +2,10 @@
 
 An order tracker for an operations team, with a status page for customers.
 
+Live demo: https://papertrail-orders-ufwa.onrender.com (customer page at [/status](https://papertrail-orders-ufwa.onrender.com/status))
+
+It runs on a free plan, so the first visit can take about a minute to load. The data goes back to the sample orders whenever the site restarts.
+
 ## Run it
 
 Needs Node.js 22.12 or newer in the 22 line, or 24 or newer (built on 24.12). No database server or `.env` file.
